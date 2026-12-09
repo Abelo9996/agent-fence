@@ -30,6 +30,24 @@ describe("agent-fence check", () => {
   });
 });
 
+describe("replay --all", () => {
+  it("includes redacted allowed examples only on request and respects the line limit", () => {
+    const { root } = sandbox();
+    const file = path.join(root, "session.jsonl");
+    const calls = ["git status --short", "git diff --stat"].map(cmd => ({
+      type: "response_item",
+      payload: { type: "function_call", name: "exec_command", arguments: JSON.stringify({ cmd }) },
+    }));
+    write(root, "session.jsonl", [{ type: "session_meta", payload: { cwd: root } }, ...calls].map(row => JSON.stringify(row)).join("\n"));
+    const replay = (...options: string[]) => runCli(["replay", file, ...options], { cwd: root }).stdout;
+    expect(replay()).not.toContain("git status");
+    expect(replay("--all")).toContain("git diff --stat");
+    const limited = JSON.parse(replay("--all", "--json", "--lines", "1"));
+    expect(limited.allowedExamples).toEqual([{ tool: "bash", example: "git status --short" }]);
+    expect(limited.byAction.allow).toBe(2);
+  });
+});
+
 describe("init, test, explain and rules", () => {
   it("writes a starter policy whose own tests pass", () => {
     const { root } = sandbox();

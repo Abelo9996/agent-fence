@@ -389,7 +389,7 @@ cli
   .command("replay <session-log>", "Run the policy over an existing Claude Code or Codex transcript: what would be blocked or asked")
   .option("--source <source>", "Force the transcript format: claude or codex (default: auto-detect)")
   .option("--all", "Show allowed calls too, not only ask and deny")
-  .option("-n, --lines <n>", "Max blocked/asked examples to print", { default: 40 })
+  .option("-n, --lines <n>", "Max examples to print per section", { default: 40 })
   .option("--json", "Print as JSON")
   .action((file: string, o: { source?: string; all?: boolean; lines: number; json?: boolean }) => {
     if (!existsSync(file)) fail(`no such file: ${file}`);
@@ -406,6 +406,13 @@ cli
     const blockedBash = r.results.filter((x) => x.req.tool === "bash" && x.decision.action !== "allow" && x.decision.rule !== "default");
     const naiveMissed = blockedBash.filter((x) => !x.naiveCaught);
     const nonCommand = r.results.filter((x) => x.req.tool !== "bash" && x.decision.action !== "allow" && x.decision.rule !== "default");
+    const max = Math.max(1, Number(o.lines) || 40);
+    const allowedExamples = o.all
+      ? records.filter(rec => rec.action === "allow").slice(0, max).map(rec => ({
+          tool: rec.tool,
+          example: exampleText(rec),
+        }))
+      : undefined;
     if (o.json) {
       process.stdout.write(
         JSON.stringify(
@@ -414,6 +421,7 @@ cli
             source: r.source,
             file,
             calls: r.calls,
+            allowedExamples,
             ...report,
             naive: { blockedCommands: blockedBash.length, missedByNaive: naiveMissed.length, nonCommandBlocks: nonCommand.length },
           },
@@ -429,7 +437,6 @@ cli
     if (report.risky.length) {
       process.stdout.write(`\nwould be blocked or asked (riskiest first):\n`);
       let shown = 0;
-      const max = Math.max(1, Number(o.lines) || 40);
       for (const g of report.risky) {
         const verb = g.action === "deny" ? "deny " : "ask  ";
         process.stdout.write(`  ${verb} x${String(g.count).padEnd(4)} ${g.label}  [${g.rule}]\n`);
@@ -451,9 +458,9 @@ cli
         process.stdout.write(`  ${nonCommand.length} file/fetch access(es) agent-fence would stop that a command-only grep never sees\n`);
       }
     }
-    if (o.all) {
-      const allowed = r.results.filter((x) => x.decision.action === "allow");
-      process.stdout.write(`\n${allowed.length} allowed call(s) not shown; add --json for the full list.\n`);
+    if (allowedExamples) {
+      process.stdout.write(`\nAllowed calls (showing ${allowedExamples.length} of ${report.byAction.allow}):\n`);
+      for (const item of allowedExamples) process.stdout.write(`  ${item.tool}: ${item.example}\n`);
     }
   });
 
