@@ -1,5 +1,9 @@
 # agent-fence
 
+Agent permission rules for Claude Code and Codex. Replay command and file requests against one local policy and inspect each decision.
+
+![agent-fence card from a replay of 6 months of real Claude Code and Codex history: "What my coding agents tried in 6 months: 23 force pushes, 36 policy or hook edits and 388 secret file reads blocked, 38933 commands allowed. check yours: npx @abelo9996/agent-fence report"](assets/card.png)
+
 English | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/Abelo9996/agent-fence/actions/workflows/ci.yml/badge.svg)](https://github.com/Abelo9996/agent-fence/actions/workflows/ci.yml)
@@ -7,7 +11,6 @@ English | [简体中文](README.zh-CN.md)
 
 ![agent-fence check denying "cd app && git push --force" and "cat .env" with the matching rule and reason, and allowing "npm test"](docs/demo.gif)
 
-**One permission policy file decides what every coding agent on your machine may run, read and write, and logs everything it tried.**
 
 Write the rules once in `.agent-fence.toml`. Claude Code and Codex enforce them
 through their hooks, and any other agent can run its commands through a wrapper.
@@ -39,7 +42,6 @@ agent-fence report --since 7d                 # allowed / asked / denied, riskie
 agent-fence report --since 7d --card card.png # also card.png + card.svg, counts only, safe to share
 ```
 
-![agent-fence card from a replay of 6 months of real Claude Code and Codex history: "What my coding agents tried in 6 months: 23 force pushes, 36 policy or hook edits and 388 secret file reads blocked, 38933 commands allowed. check yours: npx @abelo9996/agent-fence report"](assets/card.png)
 
 The card shows counts only: no commands, no paths, no secrets.
 
