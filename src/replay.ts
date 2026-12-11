@@ -40,16 +40,22 @@ export interface Replay {
   results: ReplayResult[];
 }
 
+function parseRecord(text: string): Record<string, unknown> | undefined {
+  try {
+    const value = JSON.parse(text);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  } catch {
+    // A transcript may contain incomplete or non-JSON entries.
+  }
+  return undefined;
+}
+
 function parseLines(text: string): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [];
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
-    try {
-      const record = JSON.parse(line);
-      if (record && typeof record === "object" && !Array.isArray(record)) out.push(record);
-    } catch {
-      // skip a torn or non-JSON line
-    }
+    const record = parseRecord(line);
+    if (record) out.push(record);
   }
   return out;
 }
@@ -86,24 +92,16 @@ function claudeCalls(lines: Record<string, unknown>[]): ReplayCall[] {
 function codexItem(p: Record<string, unknown>, cwd: string | undefined): ReplayCall[] {
   const name = typeof p.name === "string" ? p.name : "";
   if (p.type === "function_call" && name === "exec_command") {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(String(p.arguments ?? "{}"));
-    } catch {
-      return [];
-    }
+    const args = parseRecord(String(p.arguments ?? "{}"));
+    if (!args) return [];
     const cmd = typeof args.cmd === "string" ? args.cmd : Array.isArray(args.cmd) ? args.cmd.map(String).join(" ") : undefined;
     if (cmd === undefined) return [];
     const workdir = typeof args.workdir === "string" ? args.workdir : cwd;
     return [{ source: "codex", agentTool: "exec_command", req: { tool: "bash", command: cmd, cwd: workdir } }];
   }
   if (p.type === "function_call" && (name === "shell" || name === "local_shell")) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(String(p.arguments ?? "{}"));
-    } catch {
-      return [];
-    }
+    const args = parseRecord(String(p.arguments ?? "{}"));
+    if (!args) return [];
     return requestsFor({ tool_name: "shell", tool_input: args, cwd }).map((req) => ({ source: "codex", agentTool: name, req }));
   }
   if (p.type === "local_shell_call") {
