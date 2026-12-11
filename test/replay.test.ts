@@ -42,6 +42,13 @@ describe("detectSource", () => {
   it("throws on an unknown format", () => {
     expect(() => parseTranscript('{"foo":1}\n{"bar":2}')).toThrow(/Claude|Codex/);
   });
+  it("retains valid calls around non-event JSON and torn lines", () => {
+    for (const transcript of [claudeLog, codexLog]) {
+      const lines = transcript.split("\n");
+      lines.splice(1, 0, "null", "[]", "42", '{"type":');
+      expect(parseTranscript(["null", ...lines].join("\n"))).toEqual(parseTranscript(transcript));
+    }
+  });
   it("is overridable", () => {
     expect(detectSource([{ type: "whatever" }])).toBeNull();
   });

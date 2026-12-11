@@ -45,7 +45,8 @@ function parseLines(text: string): Record<string, unknown>[] {
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
     try {
-      out.push(JSON.parse(line));
+      const record = JSON.parse(line);
+      if (record && typeof record === "object" && !Array.isArray(record)) out.push(record);
     } catch {
       // skip a torn or non-JSON line
     }
