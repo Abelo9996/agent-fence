@@ -97,3 +97,11 @@ describe("formatReport", () => {
     expect(formatReport(buildReport([]))).toContain("No decisions in the audit log");
   });
 });
+
+
+it("rejects a relative audit window outside the supported date range", async () => {
+  const { parseSince } = await import("../src/audit.js");
+  const now = Date.UTC(2026, 11, 11);
+  expect(parseSince("2h", now).getTime()).toBe(now - 2 * 3_600_000);
+  expect(() => parseSince("99999999999999999999w", now)).toThrow("cannot read --since");
+});

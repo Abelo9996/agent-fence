@@ -100,11 +100,8 @@ export function readAudit(file = auditLogPath()): AuditEntry[] {
 /** Parse "30m", "2h", "7d" or an ISO date into a Date. */
 export function parseSince(s: string, now = Date.now()): Date {
   const m = /^(\d+)\s*([smhdw])$/.exec(s.trim());
-  if (m) {
-    const unit = { s: 1e3, m: 60e3, h: 3600e3, d: 86400e3, w: 604800e3 }[m[2] as "s"]!;
-    return new Date(now - Number(m[1]) * unit);
-  }
-  const d = new Date(s);
+  const units = { s: 1e3, m: 60e3, h: 3600e3, d: 86400e3, w: 604800e3 };
+  const d = m ? new Date(now - Number(m[1]) * units[m[2] as keyof typeof units]) : new Date(s);
   if (Number.isNaN(d.getTime())) throw new Error(`cannot read --since "${s}"; use 30m, 2h, 7d or a date`);
   return d;
 }
