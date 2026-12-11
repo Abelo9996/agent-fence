@@ -411,6 +411,8 @@ cli
       ? records.filter(rec => rec.action === "allow").slice(0, max).map(rec => ({
           tool: rec.tool,
           example: exampleText(rec),
+          rule: rec.rule,
+          layer: rec.layer,
         }))
       : undefined;
     if (o.json) {

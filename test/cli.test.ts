@@ -32,9 +32,15 @@ describe("agent-fence check", () => {
 
 describe("replay --all", () => {
   it("includes redacted allowed examples only on request and respects the line limit", () => {
-    const { root } = sandbox();
+    const { root } = sandbox({ project: `
+[[rules]]
+id = "allow-status"
+action = "allow"
+command_regex = "^git status"
+reason = "Read-only status"
+` });
     const file = path.join(root, "session.jsonl");
-    const calls = ["git status --short", "git diff --stat"].map(cmd => ({
+    const calls = ["git status --short", "git diff --stat", "git push --force"].map(cmd => ({
       type: "response_item",
       payload: { type: "function_call", name: "exec_command", arguments: JSON.stringify({ cmd }) },
     }));
@@ -43,8 +49,11 @@ describe("replay --all", () => {
     expect(replay()).not.toContain("git status");
     expect(replay("--all")).toContain("git diff --stat");
     const limited = JSON.parse(replay("--all", "--json", "--lines", "1"));
-    expect(limited.allowedExamples).toEqual([{ tool: "bash", example: "git status --short" }]);
-    expect(limited.byAction.allow).toBe(2);
+    expect(limited.allowedExamples).toEqual([
+      { tool: "bash", example: "git status --short", rule: "allow-status", layer: "project" },
+    ]);
+    expect(limited.byAction).toMatchObject({ allow: 2, deny: 1 });
+    expect(limited.risky).toEqual(expect.arrayContaining([expect.objectContaining({ rule: "git-force-push" })]));
   });
 });
 
