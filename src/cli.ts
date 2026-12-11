@@ -401,6 +401,7 @@ cli
       fail((e as Error).message);
     }
     const records = r.results.map(toRecord);
+    const skippedPolicyChecks = r.calls - records.length;
     const report = buildReport(records, {});
     // Bash calls agent-fence stopped (ask/deny) that a naive command-grep guard would have missed.
     const blockedBash = r.results.filter((x) => x.req.tool === "bash" && x.decision.action !== "allow" && x.decision.rule !== "default");
@@ -423,6 +424,7 @@ cli
             source: r.source,
             file,
             calls: r.calls,
+            skippedPolicyChecks,
             allowedExamples,
             ...report,
             naive: { blockedCommands: blockedBash.length, missedByNaive: naiveMissed.length, nonCommandBlocks: nonCommand.length },
@@ -435,6 +437,9 @@ cli
     }
     process.stdout.write(`replay ${file}\n`);
     process.stdout.write(`${r.source} transcript, ${r.calls} tool calls mapped to ${report.total} policy checks\n`);
+    if (skippedPolicyChecks) {
+      process.stdout.write(`${skippedPolicyChecks} tool call(s) could not be checked. Check the recorded working directories and policy configuration.\n`);
+    }
     process.stdout.write(`would be:  ${report.byAction.allow} allowed  ${report.byAction.ask} asked  ${report.byAction.deny} denied\n`);
     if (report.risky.length) {
       process.stdout.write(`\nwould be blocked or asked (riskiest first):\n`);
@@ -448,7 +453,10 @@ cli
         }
       }
     } else {
-      process.stdout.write(`\nNothing in this transcript would be blocked or asked.\n`);
+      const summary = skippedPolicyChecks
+        ? "None of the checked calls would be blocked or asked."
+        : "Nothing in this transcript would be blocked or asked.";
+      process.stdout.write(`\n${summary}\n`);
     }
     if (blockedBash.length || nonCommand.length) {
       process.stdout.write(`\nvs a naive command-grep guard:\n`);
