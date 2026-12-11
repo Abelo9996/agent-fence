@@ -47,7 +47,9 @@ reason = "Read-only status"
     write(root, "session.jsonl", [{ type: "session_meta", payload: { cwd: root } }, ...calls].map(row => JSON.stringify(row)).join("\n"));
     const replay = (...options: string[]) => runCli(["replay", file, ...options], { cwd: root }).stdout;
     expect(replay()).not.toContain("git status");
-    expect(replay("--all")).toContain("git diff --stat");
+    const output = replay("--all");
+    expect(output).toContain("git diff --stat");
+    expect(output).toContain("git status --short  [project: allow-status]");
     const limited = JSON.parse(replay("--all", "--json", "--lines", "1"));
     expect(limited.allowedExamples).toEqual([
       { tool: "bash", example: "git status --short", rule: "allow-status", layer: "project" },

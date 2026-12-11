@@ -462,7 +462,9 @@ cli
     }
     if (allowedExamples) {
       process.stdout.write(`\nAllowed calls (showing ${allowedExamples.length} of ${report.byAction.allow}):\n`);
-      for (const item of allowedExamples) process.stdout.write(`  ${item.tool}: ${item.example}\n`);
+      for (const item of allowedExamples) {
+        process.stdout.write(`  ${item.tool}: ${item.example}  [${item.layer}: ${item.rule}]\n`);
+      }
     }
   });
 
