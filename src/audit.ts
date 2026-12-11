@@ -84,7 +84,12 @@ export function readAudit(file = auditLogPath()): AuditEntry[] {
   for (const line of readFileSync(file, "utf8").split("\n")) {
     if (!line.trim()) continue;
     try {
-      out.push(JSON.parse(line));
+      const entry = JSON.parse(line);
+      if (!entry || typeof entry !== "object") continue;
+      const fields = ["ts", "source", "project", "tool", "input", "rule", "layer"] as const;
+      if (fields.some(field => typeof entry[field] !== "string")) continue;
+      if (entry.action !== "allow" && entry.action !== "ask" && entry.action !== "deny") continue;
+      out.push(entry);
     } catch {
       // skip a torn line
     }

@@ -30,6 +30,17 @@ describe("agent-fence check", () => {
   });
 });
 
+it("keeps the report usable when the audit contains a non-entry JSON line", () => {
+  const { root } = sandbox();
+  const logFile = path.join(root, "mixed-audit.jsonl");
+  const entry = { ts: "2026-12-11T00:00:00Z", source: "check", project: root, cwd: root,
+    tool: "bash", input: "git status", action: "allow", rule: "default", layer: "builtin", reason: "read only" };
+  write(root, "mixed-audit.jsonl", ["null", "{}", JSON.stringify(entry), "{incomplete"].join("\n"));
+  const result = runCli(["report", "--all", "--json"], { cwd: root, env: { AGENT_FENCE_LOG: logFile } });
+  expect(result.code).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject({ total: 1, byAction: { allow: 1 } });
+});
+
 describe("replay --all", () => {
   it("includes redacted allowed examples only on request and respects the line limit", () => {
     const { root } = sandbox({ project: `
