@@ -319,6 +319,8 @@ cli
     } catch (e) {
       fail((e as Error).message);
     }
+    const limit = Number(o.lines);
+    if (!Number.isSafeInteger(limit) || limit < 1) fail("--lines must be a positive whole number");
     const entries = readAudit().filter(
       (e) =>
         (o.all || e.project === root) &&
@@ -327,7 +329,7 @@ cli
         (!o.source || e.source === o.source) &&
         (!since || new Date(e.ts) >= since),
     );
-    const shown = entries.slice(-Math.max(1, Number(o.lines) || 20));
+    const shown = entries.slice(-limit);
     if (o.json) {
       for (const e of shown) process.stdout.write(JSON.stringify(e) + "\n");
       return;

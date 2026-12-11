@@ -209,3 +209,13 @@ describe("exec and shell wrappers", () => {
     expect(no.stderr).toMatch(/git-force-push/);
   });
 });
+
+it("rejects an invalid audit log limit without emitting a successful JSON result", () => {
+  const { root } = sandbox();
+  for (const limit of ["0", "1.5", "invalid", "9007199254740992"]) {
+    const result = runCli(["log", "--lines", limit, "--json"], { cwd: root });
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("--lines must be a positive whole number");
+  }
+});
