@@ -219,3 +219,12 @@ it("rejects an invalid audit log limit without emitting a successful JSON result
     expect(result.stderr).toContain("--lines must be a positive whole number");
   }
 });
+
+
+it.each(["0", "-2", "1.5", "invalid"])("rejects an invalid replay display limit (%s)", (limit) => {
+  const { root } = sandbox({});
+  const result = runCli(["replay", "unused.jsonl", `--lines=${limit}`, "--json"], { cwd: root });
+  expect(result.code).not.toBe(0);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("--lines must be a positive whole number");
+});

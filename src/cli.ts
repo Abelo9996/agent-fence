@@ -394,6 +394,8 @@ cli
   .option("-n, --lines <n>", "Max examples to print per section", { default: 40 })
   .option("--json", "Print as JSON")
   .action((file: string, o: { source?: string; all?: boolean; lines: number; json?: boolean }) => {
+    const max = Number(o.lines);
+    if (!Number.isSafeInteger(max) || max < 1) fail("--lines must be a positive whole number");
     if (!existsSync(file)) fail(`no such file: ${file}`);
     if (o.source && o.source !== "claude" && o.source !== "codex") fail(`--source must be claude or codex`);
     let r;
@@ -409,7 +411,6 @@ cli
     const blockedBash = r.results.filter((x) => x.req.tool === "bash" && x.decision.action !== "allow" && x.decision.rule !== "default");
     const naiveMissed = blockedBash.filter((x) => !x.naiveCaught);
     const nonCommand = r.results.filter((x) => x.req.tool !== "bash" && x.decision.action !== "allow" && x.decision.rule !== "default");
-    const max = Math.max(1, Number(o.lines) || 40);
     const allowedExamples = o.all
       ? records.filter(rec => rec.action === "allow").slice(0, max).map(rec => ({
           tool: rec.tool,
